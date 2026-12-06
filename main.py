@@ -54,6 +54,22 @@ def check_gate(text):
     return text
 
 
+def check_anchors(text):
+    """Round one (b): the bounty judges specific over generic, so the
+    line must actually name the trade — the price, the leverage, the
+    day, the crash and the stop that fails. A line that lost any of
+    these would still pass the length gate but would no longer be
+    the agreed entry, so refuse it here instead of entering a
+    blander line by accident."""
+    anchors = ("$92k", "100x", "Monday", "$45k", "stop-loss")
+    missing = [a for a in anchors if a not in text]
+    if missing:
+        raise SystemExit(
+            "entry lost its concrete anchors: %s" % ", ".join(missing)
+        )
+    return text
+
+
 def load_line():
     """Read the agreed line from entry.txt next to this file.
 
@@ -95,7 +111,7 @@ def write_and_verify(text, out_path):
 def main():
     out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
     out_dir.mkdir(parents=True, exist_ok=True)
-    text = check_gate(load_line())
+    text = check_anchors(check_gate(load_line()))
     out_path = out_dir / "entry.txt"
     write_and_verify(text, out_path)
     print(
